@@ -23,74 +23,19 @@ TYPE_FUNC = 5
 
 
 def decode(obj):
-    if isinstance(obj, ExtType):
-        if obj.code == TYPE_PSET:
-            unpacked_data = unpackb(obj.data,
-                                    use_list=False,
-                                    encoding='utf-8')
-            return pset(decode(item) for item in unpacked_data)
-        if obj.code == TYPE_PLIST:
-            unpacked_data = unpackb(obj.data,
-                                    use_list=False,
-                                    encoding='utf-8')
-            return plist(decode(item) for item in unpacked_data)
-        if obj.code == TYPE_PBAG:
-            unpacked_data = unpackb(obj.data,
-                                    use_list=False,
-                                    encoding='utf-8')
-            return pbag(decode(item) for item in unpacked_data)
-        if obj.code == TYPE_FUNC:
-            return decode_func(obj.data)
-        module_name, class_name, *data = unpackb(obj.data,
-                                                 use_list=False,
-                                                 encoding='utf-8')
-        cls = getattr(sys.modules[module_name],
-                      class_name)
-        if obj.code == TYPE_MBOX:
-            return cls.decode(data)
-        return cls(*(decode(item) for item in data))
-    if isinstance(obj, tuple):
-        return pvector(decode(item) for item in obj)
-    if isinstance(obj, dict):
-        new_dict = dict()
-        for key in obj.keys():
-            new_dict[decode(key)] = decode(obj[key])
-        return pmap(new_dict)
-    return obj
+    pass
 
 
 def encode(obj):
-    if type(obj) in (list, tuple) or isinstance(obj, PVector):
-        return [encode(item) for item in obj]
-    if isinstance(obj, Mapping):
-        encoded_obj = {}
-        for key in obj.keys():
-            encoded_obj[encode(key)] = encode(obj[key])
-        return encoded_obj
-    if isinstance(obj, _native_builtin_types):
-        return obj
-    if isinstance(obj, Set):
-        return ExtType(TYPE_PSET, packb([encode(item) for item in obj], use_bin_type=True))
-    if isinstance(obj, PList):
-        return ExtType(TYPE_PLIST, packb([encode(item) for item in obj], use_bin_type=True))
-    if isinstance(obj, PBag):
-        return ExtType(TYPE_PBAG, packb([encode(item) for item in obj], use_bin_type=True))
-    if isinstance(obj, types.FunctionType):
-        return ExtType(TYPE_FUNC, encode_func(obj))
-    if isinstance(obj, Receiver):
-        return ExtType(TYPE_MBOX, packb(obj.encode(), use_bin_type=True))
-    # assume record
-    cls = obj.__class__
-    return ExtType(0, packb([cls.__module__, cls.__name__] + [encode(item) for item in obj],
-                            use_bin_type=True))
+    pass
 
 
 def decode_func(obj):
-    return cloudpickle.loads(obj)
+    pass
 
 
 def encode_func(obj):
-    return cloudpickle.dumps(obj)
+    pass
 
 
 class Receiver(metaclass=ABCMeta):
@@ -160,17 +105,17 @@ class LocalMailbox(Mailbox):
         self._queue = LightQueue()
 
     def put(self, message):
-        self._queue.put(message)
+        pass
 
     def get(self):
-        return self._queue.get(block=True)
+        pass
 
     def encode(self):
-        raise NotImplementedError
+        pass
 
     @staticmethod
     def decode(params):
-        raise NotImplementedError
+        pass
 
 
 class KombuMailbox(AckableMailbox):
@@ -194,29 +139,20 @@ class KombuMailbox(AckableMailbox):
         self._last_msg = None
 
     def get(self):
-        self._last_msg = self._queue.get()
-        return decode(unpackb(self._last_msg.body,
-                              encoding='utf-8',
-                              use_list=False))
+        pass
 
     def put(self, message):
-        return self._queue.put(packb(encode(message),
-                                     encoding='utf-8',
-                                     use_bin_type=True))
+        pass
 
     def ack(self):
-        if self._no_ack:
-            return
-        if self._last_msg is not None:
-            self._last_msg.ack()
-            self._last_msg = None
+        pass
 
     def encode(self):
-        raise NotImplementedError
+        pass
 
     @staticmethod
     def decode(params):
-        raise NotImplementedError
+        pass
 
     def __enter__(self):
         return self
@@ -251,38 +187,20 @@ class SQSMailbox(AckableMailbox):
         self._no_ack = no_ack
 
     def get(self, **kwargs):
-        while self._last_msgs is None or len(self._last_msgs) == 0:
-            self._last_msgs = self._queue.receive_messages(**kwargs)
-        self._last_msg = self._last_msgs.pop(0)
-        if self._no_ack:
-            self._last_msg.delete()
-        return decode(unpackb(base64.decodebytes(bytes(self._last_msg.body,
-                                                       'utf-8')),
-                              encoding='utf-8',
-                              use_list=False))
+        pass
 
     def put(self, message, **kwargs):
-        return self._queue.send_message(MessageBody=str(base64.encodebytes(packb(encode(message),
-                                                                                 encoding='utf-8',
-                                                                                 use_bin_type=True)),
-                                                        'utf-8'),
-                                        **kwargs)
+        pass
 
     def ack(self):
-        if self._no_ack:
-            return
-        if self._last_msg is not None:
-            self._last_msg.delete()
-            self._last_msg = None
+        pass
 
     def encode(self):
-        cls = self.__class__
-        return [cls.__module__, cls.__name__, self._name, self._no_ack]
+        pass
 
     @staticmethod
     def decode(params):
-        name, no_ack = params
-        return SQSMailbox(name, no_ack=no_ack)
+        pass
 
     def __enter__(self):
         return self
@@ -314,19 +232,17 @@ class ZmqInbox(Mailbox):
         self._recv_sock.bind(url)
 
     def get(self):
-        return decode(unpackb(self._recv_sock.recv(),
-                              encoding='utf-8',
-                              use_list=False))
+        pass
 
     def put(self, message):
-        raise NotImplementedError()
+        pass
 
     def encode(self):
-        raise NotImplementedError
+        pass
 
     @staticmethod
     def decode(params):
-        raise NotImplementedError
+        pass
 
     def __enter__(self):
         return self
@@ -358,19 +274,17 @@ class ZmqOutbox(Mailbox):
         self._send_sock.connect(self._url)
 
     def get(self):
-        raise NotImplementedError()
+        pass
 
     def put(self, msg):
-        self._send_sock.send(packb(encode(msg),
-                                   encoding='utf-8',
-                                   use_bin_type=True))
+        pass
 
     def encode(self):
-        raise NotImplementedError
+        pass
 
     @staticmethod
     def decode(params):
-        raise NotImplementedError
+        pass
 
     def __enter__(self):
         return self
@@ -393,7 +307,7 @@ class ZmqOutbox(Mailbox):
 
 
 def get_hostname():
-    return socket.getfqdn()
+    pass
 
 
 class TcpInbox(Mailbox):
@@ -407,21 +321,17 @@ class TcpInbox(Mailbox):
         self._recv_sock.bind(self._url)
 
     def get(self):
-        return decode(unpackb(self._recv_sock.recv(),
-                              encoding='utf-8',
-                              use_list=False))
+        pass
 
     def put(self, message):
-        raise NotImplementedError()
+        pass
 
     def encode(self):
-        cls = self.__class__
-        return [cls.__module__, cls.__name__, get_hostname(), self._port]
+        pass
 
     @staticmethod
     def decode(params):
-        address, port = params
-        return TcpOutbox(address, port)
+        pass
 
     def __enter__(self):
         return self
@@ -454,19 +364,17 @@ class TcpOutbox(Mailbox):
         self._send_sock.connect(self._url)
 
     def get(self):
-        raise NotImplementedError()
+        pass
 
     def put(self, msg):
-        self._send_sock.send(packb(encode(msg),
-                                   encoding='utf-8',
-                                   use_bin_type=True))
+        pass
 
     def encode(self):
-        raise NotImplementedError
+        pass
 
     @staticmethod
     def decode(params):
-        raise NotImplementedError
+        pass
 
     def __enter__(self):
         return self
@@ -499,20 +407,17 @@ class IpcInbox(Mailbox):
         self._recv_sock.bind(self._url)
 
     def get(self):
-        return decode(unpackb(self._recv_sock.recv(),
-                              encoding='utf-8',
-                              use_list=False))
+        pass
 
     def put(self, message):
-        raise NotImplementedError()
+        pass
 
     def encode(self):
-        cls = self.__class__
-        return [cls.__module__, cls.__name__, self._url]
+        pass
 
     @staticmethod
     def decode(params):
-        return IpcOutbox(params[0])
+        pass
 
     def __enter__(self):
         return self
@@ -545,19 +450,17 @@ class IpcInboxR(Mailbox):
         self._recv_sock.connect(self._url)
 
     def get(self):
-        return decode(unpackb(self._recv_sock.recv(),
-                              encoding='utf-8',
-                              use_list=False))
+        pass
 
     def put(self, message):
-        raise NotImplementedError()
+        pass
 
     def encode(self):
-        raise NotImplementedError()
+        pass
 
     @staticmethod
     def decode(params):
-        raise NotImplementedError()
+        pass
 
     def __enter__(self):
         return self
@@ -590,19 +493,17 @@ class IpcOutbox(Mailbox):
         self._send_sock.connect(self._url)
 
     def get(self):
-        raise NotImplementedError()
+        pass
 
     def put(self, msg):
-        self._send_sock.send(packb(encode(msg),
-                                   encoding='utf-8',
-                                   use_bin_type=True))
+        pass
 
     def encode(self):
-        raise NotImplementedError
+        pass
 
     @staticmethod
     def decode(params):
-        raise NotImplementedError
+        pass
 
     def __enter__(self):
         return self
@@ -635,19 +536,17 @@ class IpcOutboxR(Mailbox):
         self._send_sock.bind(self._url)
 
     def get(self):
-        raise NotImplementedError()
+        pass
 
     def put(self, msg):
-        self._send_sock.send(packb(encode(msg),
-                                   encoding='utf-8',
-                                   use_bin_type=True))
+        pass
 
     def encode(self):
-        raise NotImplementedError
+        pass
 
     @staticmethod
     def decode(params):
-        raise NotImplementedError
+        pass
 
     def __enter__(self):
         return self
